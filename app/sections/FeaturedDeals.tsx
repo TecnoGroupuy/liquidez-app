@@ -1,12 +1,9 @@
 "use client";
 
 import { motion, useInView } from "framer-motion";
-import { useRef, useState } from "react";
-import { MapPin, Calendar, TrendingUp, Gavel, ArrowRight, Heart } from "lucide-react";
-import Image from "next/image";
+import { useRef } from "react";
+import { MapPin, Gavel, ArrowRight, Heart } from "lucide-react";
 import Link from "next/link";
-import { useCurrency } from "../components/CurrencyProvider";
-import { formatMoney, formatMoneyCompact } from "../lib/currency";
 
 const deals = [
   {
@@ -56,8 +53,20 @@ const deals = [
 export default function FeaturedDeals() {
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, margin: "-100px" });
-  const [hoveredId, setHoveredId] = useState<number | null>(null);
-  const { currency } = useCurrency();
+
+  const moneyTextBase = "text-[clamp(0.75rem,2.5vw,1.125rem)]";
+  const moneyTextSmall = "text-[clamp(0.7rem,2.2vw,1rem)]";
+
+  function formatUSD(amount: number): string {
+    return `US$${amount.toLocaleString("es-ES", { maximumFractionDigits: 0 })}`;
+  }
+
+  function moneyTextClass(amount: number): string {
+    const abs = Math.abs(amount);
+    if (abs >= 1_000_000) return `${moneyTextSmall} tracking-tighter`;
+    if (abs >= 100_000) return `${moneyTextBase} tracking-tight`;
+    return moneyTextBase;
+  }
 
   return (
     <section id="deals" className="py-32 relative" ref={ref}>
@@ -93,8 +102,6 @@ export default function FeaturedDeals() {
                 initial={{ opacity: 0, y: 50 }}
                 animate={isInView ? { opacity: 1, y: 0 } : {}}
                 transition={{ delay: index * 0.1, duration: 0.6 }}
-                onMouseEnter={() => setHoveredId(deal.id)}
-                onMouseLeave={() => setHoveredId(null)}
                 className="group relative"
               >
                 <div className="glass rounded-3xl overflow-hidden card-hover h-full flex flex-col">
@@ -156,40 +163,59 @@ export default function FeaturedDeals() {
                       ))}
                     </div>
 
-                    <div className="grid grid-cols-3 gap-4 mb-6 mt-auto">
-                      <div className="text-center p-3 rounded-xl bg-white/5">
+                    <div className="grid grid-cols-3 gap-3 mb-6 mt-auto">
+                      <div className="min-h-[80px] h-[80px] min-w-0 flex flex-col justify-center items-center text-center px-3 rounded-xl bg-white/5 overflow-hidden">
                         <div
-                          className="font-bold text-white leading-tight tabular-nums whitespace-nowrap text-[clamp(0.9rem,2.5vw,1.125rem)]"
-                          title={formatMoney(deal.price, deal.type === "property" ? "USD" : currency)}
+                          className={`w-full font-bold text-white leading-none tabular-nums whitespace-nowrap overflow-hidden text-ellipsis ${moneyTextClass(
+                            deal.price
+                          )}`}
+                          title={formatUSD(deal.price)}
                         >
-                          {formatMoneyCompact(deal.price, deal.type === "property" ? "USD" : currency)}
+                          {formatUSD(deal.price)}
                         </div>
                         <div className="text-xs text-gray-500">Precio hoy</div>
                       </div>
                       {deal.monthly ? (
                         <>
-                          <div className="text-center p-3 rounded-xl bg-white/5">
+                          <div className="min-h-[80px] h-[80px] min-w-0 flex flex-col justify-center items-center text-center px-3 rounded-xl bg-white/5 overflow-hidden">
                             <div
-                              className="font-bold text-white leading-tight tabular-nums whitespace-nowrap text-[clamp(0.9rem,2.5vw,1.125rem)]"
-                              title={formatMoney(deal.monthly, currency)}
+                              className={`w-full font-bold text-white leading-none tabular-nums whitespace-nowrap overflow-hidden text-ellipsis ${moneyTextClass(
+                                deal.monthly
+                              )}`}
+                              title={formatUSD(deal.monthly)}
                             >
-                              {formatMoneyCompact(deal.monthly, currency)}
+                              {formatUSD(deal.monthly)}
                             </div>
                             <div className="text-xs text-gray-500">Mensual</div>
                           </div>
-                          <div className="text-center p-3 rounded-xl bg-green-500/10">
-                            <div className="text-lg font-bold text-green-400">{deal.yield}%</div>
+                          <div className="min-h-[80px] h-[80px] min-w-0 flex flex-col justify-center items-center text-center px-3 rounded-xl bg-white/5 overflow-hidden">
+                            <div
+                              className={`w-full font-bold text-green-400 leading-none tabular-nums whitespace-nowrap overflow-hidden text-ellipsis ${moneyTextBase}`}
+                              title={`${deal.yield}%`}
+                            >
+                              {deal.yield}%
+                            </div>
                             <div className="text-xs text-gray-500">Retorno</div>
                           </div>
                         </>
                       ) : (
                         <>
-                          <div className="text-center p-3 rounded-xl bg-white/5">
-                            <div className="text-lg font-bold text-white">{(deal as any).usufruct}</div>
+                          <div className="min-h-[80px] h-[80px] min-w-0 flex flex-col justify-center items-center text-center px-3 rounded-xl bg-white/5 overflow-hidden">
+                            <div
+                              className={`w-full font-bold text-purple-400 leading-none whitespace-nowrap overflow-hidden text-ellipsis ${moneyTextBase}`}
+                              title={(deal as any).usufruct}
+                            >
+                              {(deal as any).usufruct}
+                            </div>
                             <div className="text-xs text-gray-500">Usufructo</div>
                           </div>
-                          <div className="text-center p-3 rounded-xl bg-purple-500/10">
-                            <div className="text-lg font-bold text-purple-400">Propiedad</div>
+                          <div className="min-h-[80px] h-[80px] min-w-0 flex flex-col justify-center items-center text-center px-3 rounded-xl bg-white/5 overflow-hidden">
+                            <div
+                              className={`w-full font-bold text-purple-400 leading-none whitespace-nowrap overflow-hidden text-ellipsis ${moneyTextBase}`}
+                              title="Propiedad"
+                            >
+                              Propiedad
+                            </div>
                             <div className="text-xs text-gray-500">Tipo</div>
                           </div>
                         </>
